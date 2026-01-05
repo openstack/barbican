@@ -32,7 +32,6 @@ Guidelines for writing new hacking checks
  - Add test cases for each new rule to barbican/tests/test_hacking.py
 """
 
-oslo_namespace_imports = re.compile(r"from[\s]*oslo[.](.*)")
 dict_constructor_with_list_copy_re = re.compile(r".*\bdict\((\[)?(\(|\[)")
 no_log_warn = re.compile(r".*LOG.warn\(.*\)")
 
@@ -148,21 +147,6 @@ class CheckLoggingFormatArgs(BaseASTChecker):
                     self.add_error(arg)
 
         return super(CheckLoggingFormatArgs, self).generic_visit(node)
-
-
-@core.flake8ext
-def check_oslo_namespace_imports(logical_line, filename, noqa):
-    """'oslo_' should be used instead of 'oslo.'
-
-    B317
-    """
-    if noqa:
-        return
-    if re.match(oslo_namespace_imports, logical_line):
-        msg = ("B317: '%s' must be used instead of '%s'.") % (
-            logical_line.replace('oslo.', 'oslo_'),
-            logical_line)
-        yield (0, msg)
 
 
 @core.flake8ext
