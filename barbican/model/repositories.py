@@ -99,9 +99,6 @@ def setup_database_engine_and_factory(initialize_secret_stores=False):
     global sa_logger, _SESSION_FACTORY, _ENGINE
 
     LOG.info('Setting up database engine and session factory')
-    if CONF.debug:
-        sa_logger = logging.getLogger('sqlalchemy.engine')
-        sa_logger.setLevel(logging.DEBUG)
     if CONF.sql_pool_logging:
         pool_logger = logging.getLogger('sqlalchemy.pool')
         pool_logger.setLevel(logging.DEBUG)
