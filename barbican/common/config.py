@@ -86,6 +86,9 @@ db_opts = [
                help=u._("Default page size for the 'limit' paging URL "
                         "parameter.")),
     cfg.BoolOpt('sql_pool_logging', default=False,
+                deprecated_for_removal=True,
+                deprecated_reason='Use [DEFAULT] default_log_levels option '
+                                  'instead.',
                 help=u._("Show SQLAlchemy pool-related debugging output in "
                          "logs (sets DEBUG log level output) if specified.")),
 ]
