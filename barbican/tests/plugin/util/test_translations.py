@@ -13,6 +13,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from cryptography.hazmat.primitives.asymmetric import mldsa
+from cryptography.hazmat.primitives.asymmetric import mlkem
+from cryptography.hazmat.primitives import serialization
 from oslo_serialization import base64
 
 from barbican.plugin.interface import secret_store as s
@@ -330,6 +333,75 @@ class WhenConvertingKeyFormats(utils.BaseTestCase):
         converted_pem = translations.convert_der_to_pem(
             der, s.SecretType.CERTIFICATE)
         self.assertEqual(pem, converted_pem)
+
+    def test_passes_convert_private_pem_to_der_with_mldsa(self):
+        private_key = mldsa.MLDSA65PrivateKey.generate()
+        pem = private_key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption())
+
+        der = translations.convert_pem_to_der(pem, s.SecretType.PRIVATE)
+
+        loaded = serialization.load_der_private_key(der, password=None)
+        self.assertIsInstance(loaded, mldsa.MLDSA65PrivateKey)
+
+    def test_passes_convert_private_der_to_pem_with_mldsa(self):
+        private_key = mldsa.MLDSA65PrivateKey.generate()
+        der = private_key.private_bytes(
+            encoding=serialization.Encoding.DER,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption())
+
+        pem = translations.convert_der_to_pem(der, s.SecretType.PRIVATE)
+
+        loaded = serialization.load_pem_private_key(pem, password=None)
+        self.assertIsInstance(loaded, mldsa.MLDSA65PrivateKey)
+
+    def test_passes_convert_public_pem_to_der_with_mldsa(self):
+        public_key = mldsa.MLDSA65PrivateKey.generate().public_key()
+        pem = public_key.public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo)
+
+        der = translations.convert_pem_to_der(pem, s.SecretType.PUBLIC)
+
+        loaded = serialization.load_der_public_key(der)
+        self.assertIsInstance(loaded, mldsa.MLDSA65PublicKey)
+
+    def test_passes_convert_public_der_to_pem_with_mldsa(self):
+        public_key = mldsa.MLDSA65PrivateKey.generate().public_key()
+        der = public_key.public_bytes(
+            encoding=serialization.Encoding.DER,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo)
+
+        pem = translations.convert_der_to_pem(der, s.SecretType.PUBLIC)
+
+        loaded = serialization.load_pem_public_key(pem)
+        self.assertIsInstance(loaded, mldsa.MLDSA65PublicKey)
+
+    def test_passes_convert_private_pem_to_der_with_mlkem(self):
+        private_key = mlkem.MLKEM768PrivateKey.generate()
+        pem = private_key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption())
+
+        der = translations.convert_pem_to_der(pem, s.SecretType.PRIVATE)
+
+        loaded = serialization.load_der_private_key(der, password=None)
+        self.assertIsInstance(loaded, mlkem.MLKEM768PrivateKey)
+
+    def test_passes_convert_public_pem_to_der_with_mlkem(self):
+        public_key = mlkem.MLKEM768PrivateKey.generate().public_key()
+        pem = public_key.public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo)
+
+        der = translations.convert_pem_to_der(pem, s.SecretType.PUBLIC)
+
+        loaded = serialization.load_der_public_key(der)
+        self.assertIsInstance(loaded, mlkem.MLKEM768PublicKey)
 
     def test_should_raise_to_pem_with_bad_secret_type(self):
         self.assertRaises(s.SecretGeneralException,
