@@ -10,12 +10,16 @@
 # implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+from collections import namedtuple
+import functools
 import os
 
+from cryptography.exceptions import UnsupportedAlgorithm
 from cryptography import fernet
-from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives.asymmetric import dsa
 from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.asymmetric import mldsa
+from cryptography.hazmat.primitives.asymmetric import mlkem
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives import serialization
 from oslo_config import cfg
@@ -30,22 +34,54 @@ from barbican.plugin.crypto import base as c
 CONF = config.new_config()
 LOG = utils.getLogger(__name__)
 
-_EC_CURVE_MAP = {
-    256: ec.SECP256R1(),
-    384: ec.SECP384R1(),
-    521: ec.SECP521R1(),
-}
 
-_ASYMMETRIC_KEY_LENGTHS_BY_ALGO = {
-    'rsa': {1024, 2048, 4096},
-    'dsa': {1024, 2048, 4096},
-    'ec': {256, 384, 521},
-}
+class _AsymmetricAlgoSpec(namedtuple('_AsymmetricAlgoSpec',
+                                     ('generators', 'encoding'))):
+    """One asymmetric algorithm.
 
-_SERIALIZATION_ENCODING = {
-    'rsa': serialization.Encoding.PEM,
-    'dsa': serialization.Encoding.DER,
-    'ec': serialization.Encoding.PEM,
+    ``generators`` maps the bit_length value from GenerateDTO requests
+    (which carries the parameter set: modulus size for RSA/DSA, curve
+    for EC, FIPS 204/203 parameter set for ML-DSA/ML-KEM) to a
+    zero-argument private key generator.
+    """
+    __slots__ = ()
+
+
+# Single source of truth for asymmetric key generation: adding a new
+# algorithm or parameter set is a one-line change to this table.
+_ASYMMETRIC_ALGOS = {
+    'rsa': _AsymmetricAlgoSpec(
+        generators={
+            size: functools.partial(rsa.generate_private_key,
+                                    public_exponent=65537, key_size=size)
+            for size in (1024, 2048, 4096)},
+        encoding=serialization.Encoding.PEM),
+    'dsa': _AsymmetricAlgoSpec(
+        generators={
+            size: functools.partial(dsa.generate_private_key, key_size=size)
+            for size in (1024, 2048, 4096)},
+        encoding=serialization.Encoding.DER),
+    'ec': _AsymmetricAlgoSpec(
+        generators={
+            256: functools.partial(ec.generate_private_key,
+                                   curve=ec.SECP256R1()),
+            384: functools.partial(ec.generate_private_key,
+                                   curve=ec.SECP384R1()),
+            521: functools.partial(ec.generate_private_key,
+                                   curve=ec.SECP521R1())},
+        encoding=serialization.Encoding.PEM),
+    'mldsa': _AsymmetricAlgoSpec(
+        generators={
+            44: mldsa.MLDSA44PrivateKey.generate,
+            65: mldsa.MLDSA65PrivateKey.generate,
+            87: mldsa.MLDSA87PrivateKey.generate},
+        encoding=serialization.Encoding.PEM),
+    # ML-KEM-512 is not provided by pyca/cryptography 50.x.
+    'mlkem': _AsymmetricAlgoSpec(
+        generators={
+            768: mlkem.MLKEM768PrivateKey.generate,
+            1024: mlkem.MLKEM1024PrivateKey.generate},
+        encoding=serialization.Encoding.PEM),
 }
 
 simple_crypto_plugin_group = cfg.OptGroup(name='simple_crypto_plugin',
@@ -165,7 +201,7 @@ class SimpleCryptoPlugin(c.CryptoPluginBase):
     def generate_asymmetric(self, generate_dto, kek_meta_dto, project_id):
         """Generate asymmetric keys.
 
-        Supported algorithms: RSA, DSA, EC.
+        Supported algorithms: RSA, DSA, EC, ML-DSA, ML-KEM.
         The algorithm must be specified in the API request.
         """
         if not generate_dto.algorithm:
@@ -175,18 +211,18 @@ class SimpleCryptoPlugin(c.CryptoPluginBase):
         private_key = self._generate_private_key(algorithm, generate_dto)
         public_key = private_key.public_key()
 
-        encoding = _SERIALIZATION_ENCODING.get(algorithm)
-        if encoding is None:
+        spec = _ASYMMETRIC_ALGOS.get(algorithm)
+        if spec is None:
             raise c.CryptoPrivateKeyFailureException()
 
         private_key_bytes = private_key.private_bytes(
-            encoding=encoding,
+            encoding=spec.encoding,
             format=serialization.PrivateFormat.PKCS8,
             encryption_algorithm=self._get_encryption_algorithm(
                 generate_dto.passphrase)
         )
         public_key_bytes = public_key.public_bytes(
-            encoding=encoding,
+            encoding=spec.encoding,
             format=serialization.PublicFormat.SubjectPublicKeyInfo
         )
 
@@ -215,29 +251,18 @@ class SimpleCryptoPlugin(c.CryptoPluginBase):
         """Dispatch private key generation by algorithm.
 
         This method is the single extension point for adding new asymmetric
-        algorithms (e.g. ML-KEM, ML-DSA when pyca/cryptography supports them).
+        algorithms.
         """
-        if algorithm == 'rsa':
-            return rsa.generate_private_key(
-                public_exponent=65537,
-                key_size=generate_dto.bit_length,
-                backend=default_backend()
-            )
-        elif algorithm == 'dsa':
-            return dsa.generate_private_key(
-                key_size=generate_dto.bit_length,
-                backend=default_backend()
-            )
-        elif algorithm == 'ec':
-            curve = _EC_CURVE_MAP.get(generate_dto.bit_length)
-            if curve is None:
-                raise c.CryptoPrivateKeyFailureException()
-            return ec.generate_private_key(
-                curve=curve,
-                backend=default_backend()
-            )
-
-        raise c.CryptoPrivateKeyFailureException()
+        spec = _ASYMMETRIC_ALGOS.get(algorithm)
+        if spec is None:
+            raise c.CryptoPrivateKeyFailureException()
+        generator = spec.generators.get(generate_dto.bit_length)
+        if generator is None:
+            raise c.CryptoPrivateKeyFailureException()
+        try:
+            return generator()
+        except UnsupportedAlgorithm:
+            raise c.CryptoPrivateKeyFailureException()
 
     def supports(self, type_enum, algorithm=None, bit_length=None,
                  mode=None):
@@ -290,8 +315,8 @@ class SimpleCryptoPlugin(c.CryptoPluginBase):
             and bit_length / length_factor
                 in c.PluginSupportTypes.SYMMETRIC_KEY_LENGTHS):
             return True
-        elif algorithm.lower() in _ASYMMETRIC_KEY_LENGTHS_BY_ALGO:
-            return bit_length in _ASYMMETRIC_KEY_LENGTHS_BY_ALGO[
-                algorithm.lower()]
+        elif algorithm.lower() in _ASYMMETRIC_ALGOS:
+            return bit_length in _ASYMMETRIC_ALGOS[
+                algorithm.lower()].generators
         else:
             return False

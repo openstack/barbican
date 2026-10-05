@@ -1,0 +1,11 @@
+---
+features:
+  - |
+    The SimpleCrypto plugin now supports ML-DSA (FIPS 204) and ML-KEM
+    (FIPS 203) asymmetric key generation in addition to RSA, DSA, and EC.
+    Supported parameter sets are selected via the ``bit_length`` field:
+    ML-DSA 44, 65, and 87, and ML-KEM 768 and 1024.
+upgrade:
+  - |
+    The minimum required version of ``cryptography`` has been raised to
+    48.0.0 to provide the ML-DSA and ML-KEM key generation APIs.

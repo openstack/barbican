@@ -19,6 +19,8 @@ from unittest import mock
 from cryptography import fernet
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.asymmetric import mldsa
+from cryptography.hazmat.primitives.asymmetric import mlkem
 
 from cryptography.hazmat.primitives import serialization
 
@@ -637,6 +639,120 @@ class WhenTestingSimpleCryptoPlugin(utils.BaseTestCase):
             self.plugin.generate_asymmetric,
             generate_dto, kek_meta_dto, mock.MagicMock()
         )
+
+    def _generate_and_decrypt_asymmetric(self, algorithm, bit_length,
+                                         passphrase=None):
+        """Helper: generate asymmetric pair and decrypt private + public."""
+        generate_dto = plugin.GenerateDTO(algorithm, bit_length,
+                                          None, passphrase)
+        kek_meta_dto = self._get_mocked_kek_meta_dto()
+        private_dto, public_dto, passwd_dto = self.plugin.generate_asymmetric(
+            generate_dto, kek_meta_dto, mock.MagicMock())
+
+        decrypt_dto = plugin.DecryptDTO(private_dto.cypher_text)
+        private_bytes = self.plugin.decrypt(decrypt_dto, kek_meta_dto,
+                                            private_dto.kek_meta_extended,
+                                            mock.MagicMock())
+        decrypt_dto = plugin.DecryptDTO(public_dto.cypher_text)
+        public_bytes = self.plugin.decrypt(decrypt_dto, kek_meta_dto,
+                                           public_dto.kek_meta_extended,
+                                           mock.MagicMock())
+        return private_bytes, public_bytes
+
+    # --- ML-DSA tests ---
+
+    def test_generate_mldsa_65_key(self):
+        private_bytes, public_bytes = self._generate_and_decrypt_asymmetric(
+            'mldsa', 65)
+        private_key = serialization.load_pem_private_key(
+            data=private_bytes, password=None)
+        public_key = serialization.load_pem_public_key(data=public_bytes)
+        self.assertIsInstance(private_key, mldsa.MLDSA65PrivateKey)
+        self.assertIsInstance(public_key, mldsa.MLDSA65PublicKey)
+        # Confirm key pair is consistent
+        self.assertEqual(
+            private_key.public_key().public_bytes(
+                serialization.Encoding.PEM,
+                serialization.PublicFormat.SubjectPublicKeyInfo),
+            public_bytes)
+
+    def test_generate_mldsa_44_key(self):
+        private_bytes, public_bytes = self._generate_and_decrypt_asymmetric(
+            'mldsa', 44)
+        private_key = serialization.load_pem_private_key(
+            data=private_bytes, password=None)
+        self.assertIsInstance(private_key, mldsa.MLDSA44PrivateKey)
+
+    def test_generate_mldsa_87_key(self):
+        private_bytes, public_bytes = self._generate_and_decrypt_asymmetric(
+            'mldsa', 87)
+        private_key = serialization.load_pem_private_key(
+            data=private_bytes, password=None)
+        self.assertIsInstance(private_key, mldsa.MLDSA87PrivateKey)
+
+    def test_generate_mldsa_unsupported_param_raises(self):
+        generate_dto = plugin.GenerateDTO('mldsa', 256, None, None)
+        kek_meta_dto = self._get_mocked_kek_meta_dto()
+        self.assertRaises(
+            plugin.CryptoPrivateKeyFailureException,
+            self.plugin.generate_asymmetric,
+            generate_dto, kek_meta_dto, mock.MagicMock())
+
+    def test_supports_mldsa_65(self):
+        self.assertTrue(
+            self.plugin.supports(
+                plugin.PluginSupportTypes.ASYMMETRIC_KEY_GENERATION,
+                algorithm='mldsa', bit_length=65))
+
+    def test_supports_mldsa_unsupported_param_returns_false(self):
+        self.assertFalse(
+            self.plugin.supports(
+                plugin.PluginSupportTypes.ASYMMETRIC_KEY_GENERATION,
+                algorithm='mldsa', bit_length=256))
+
+    # --- ML-KEM tests ---
+
+    def test_generate_mlkem_768_key(self):
+        private_bytes, public_bytes = self._generate_and_decrypt_asymmetric(
+            'mlkem', 768)
+        private_key = serialization.load_pem_private_key(
+            data=private_bytes, password=None)
+        public_key = serialization.load_pem_public_key(data=public_bytes)
+        self.assertIsInstance(private_key, mlkem.MLKEM768PrivateKey)
+        self.assertIsInstance(public_key, mlkem.MLKEM768PublicKey)
+        # Confirm key pair is consistent
+        self.assertEqual(
+            private_key.public_key().public_bytes(
+                serialization.Encoding.PEM,
+                serialization.PublicFormat.SubjectPublicKeyInfo),
+            public_bytes)
+
+    def test_generate_mlkem_1024_key(self):
+        private_bytes, public_bytes = self._generate_and_decrypt_asymmetric(
+            'mlkem', 1024)
+        private_key = serialization.load_pem_private_key(
+            data=private_bytes, password=None)
+        self.assertIsInstance(private_key, mlkem.MLKEM1024PrivateKey)
+
+    def test_generate_mlkem_unsupported_param_raises(self):
+        generate_dto = plugin.GenerateDTO('mlkem', 256, None, None)
+        kek_meta_dto = self._get_mocked_kek_meta_dto()
+        self.assertRaises(
+            plugin.CryptoPrivateKeyFailureException,
+            self.plugin.generate_asymmetric,
+            generate_dto, kek_meta_dto, mock.MagicMock())
+
+    def test_supports_mlkem_768(self):
+        self.assertTrue(
+            self.plugin.supports(
+                plugin.PluginSupportTypes.ASYMMETRIC_KEY_GENERATION,
+                algorithm='mlkem', bit_length=768))
+
+    def test_supports_mlkem_unsupported_param_returns_false(self):
+        self.assertFalse(
+            self.plugin.supports(
+                plugin.PluginSupportTypes.ASYMMETRIC_KEY_GENERATION,
+                algorithm='mlkem', bit_length=256))
 
     def test_generate_unsupported_algorithm_raises(self):
         generate_dto = plugin.GenerateDTO('blowfish', 256, None, None)

@@ -297,6 +297,10 @@ class KeyAlgorithm(object):
     RSA = "rsa"
     """Constant for the Elliptic Curve algorithm."""
     EC = "ec"
+    """Constant for the ML-DSA (FIPS 204) algorithm."""
+    MLDSA = "mldsa"
+    """Constant for the ML-KEM (FIPS 203) algorithm."""
+    MLKEM = "mlkem"
     """Constant for the HMACSHA1 algorithm."""
     HMACSHA1 = "hmacsha1"
     """Constant for the HMACSHA256 algorithm."""
@@ -306,7 +310,7 @@ class KeyAlgorithm(object):
     """Constant for the HMACSHA512 algorithm."""
     HMACSHA512 = "hmacsha512"
     """List of asymmetric algorithms"""
-    ASYMMETRIC_ALGORITHMS = [DIFFIE_HELLMAN, DSA, RSA, EC]
+    ASYMMETRIC_ALGORITHMS = [DIFFIE_HELLMAN, DSA, RSA, EC, MLDSA, MLKEM]
     """Constant for the AES algorithm."""
     AES = "aes"
     """Constant for the DES algorithm."""

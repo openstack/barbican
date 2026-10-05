@@ -530,6 +530,12 @@ class TypeOrderValidator(ValidatorBase):
     # EC curve bit lengths that are not multiples of 8 (e.g. 521 for P-521)
     _EC_BIT_LENGTHS = frozenset([256, 384, 521])
 
+    # ML-DSA (FIPS 204) parameter set identifiers used as bit_length values
+    _MLDSA_PARAM_SETS = frozenset([44, 65, 87])
+
+    # ML-KEM (FIPS 203) parameter set identifiers used as bit_length values
+    _MLKEM_PARAM_SETS = frozenset([768, 1024])
+
     def _validate_bit_length(self, meta, schema_name):
 
         bit_length = int(meta.get('bit_length'))
@@ -547,6 +553,33 @@ class TypeOrderValidator(ValidatorBase):
                     schema=schema_name,
                     reason=u._("Must be a valid EC curve bit length"
                                " (256, 384, or 521)"))
+            return
+
+        # ML-DSA parameter set identifiers (44, 65, 87) are not multiples of
+        # 8, so validate them against the known set before the generic check.
+        if algorithm == 'mldsa':
+            if bit_length not in self._MLDSA_PARAM_SETS:
+                valid_sets = ", ".join(
+                    str(x) for x in sorted(self._MLDSA_PARAM_SETS))
+                raise exception.UnsupportedField(
+                    field="bit_length",
+                    schema=schema_name,
+                    reason=u._("Must be a valid ML-DSA parameter set"
+                               " (%s)") % valid_sets
+                )
+            return
+
+        # ML-KEM parameter set identifiers (768, 1024).
+        if algorithm == 'mlkem':
+            if bit_length not in self._MLKEM_PARAM_SETS:
+                valid_sets = ", ".join(
+                    str(x) for x in sorted(self._MLKEM_PARAM_SETS))
+                raise exception.UnsupportedField(
+                    field="bit_length",
+                    schema=schema_name,
+                    reason=u._("Must be a valid ML-KEM parameter set"
+                               " (%s)") % valid_sets
+                )
             return
 
         if bit_length % 8 != 0:
