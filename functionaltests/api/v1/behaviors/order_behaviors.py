@@ -13,6 +13,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 """
+import time
+
 from functionaltests.api.v1.behaviors import base_behaviors
 from functionaltests.api.v1.behaviors import container_behaviors
 from functionaltests.api.v1.behaviors import secret_behaviors
@@ -67,6 +69,35 @@ class OrderBehaviors(base_behaviors.BaseBehaviors):
                                response_model_type=order_models.OrderModel,
                                extra_headers=extra_headers,
                                user_name=user_name, use_auth=use_auth)
+
+    def wait_for_order(self, order_ref, extra_headers=None, user_name=None,
+                       use_auth=True, max_wait_in_secs=10):
+        """Get an order, waiting for it to be processed.
+
+        Orders are processed asynchronously by the barbican worker, so an
+        order may still be PENDING when it is first read in distributed
+        topologies. Poll the order until it reaches a terminal status
+        (ACTIVE or ERROR) or the timeout is reached, and return the
+        response for the last get.
+
+        :param order_ref: The href for the order
+        :param extra_headers: Optional HTTP headers to add to the requests
+        :param user_name: the user used to do the gets
+        :param use_auth: Boolean to determine whether auth headers are sent
+        :param max_wait_in_secs: maximum time to wait for the order to be
+                                 processed
+        :return: The response from the last get of the order
+        """
+        deadline = time.time() + max_wait_in_secs
+        resp = self.get_order(order_ref, extra_headers=extra_headers,
+                              user_name=user_name, use_auth=use_auth)
+        while (resp.model is not None
+               and resp.model.status == "PENDING"
+               and time.time() < deadline):
+            time.sleep(1)
+            resp = self.get_order(order_ref, extra_headers=extra_headers,
+                                  user_name=user_name, use_auth=use_auth)
+        return resp
 
     def get_orders(self, limit=10, offset=0, filter=None,
                    extra_headers=None, user_name=None, use_auth=True):
@@ -138,7 +169,13 @@ class OrderBehaviors(base_behaviors.BaseBehaviors):
         orders_to_delete = [order for order in self.created_entities]
 
         for (order_ref, admin) in orders_to_delete:
-            order_resp = self.get_order(order_ref, user_name=admin)
+            # wait for the order to be processed, so that any secrets or
+            # containers it created can be cleaned up as well
+            order_resp = self.wait_for_order(order_ref, user_name=admin)
+            if order_resp.model is None:
+                # the order could not be read (e.g. it was already
+                # deleted), so there is nothing to clean up
+                continue
 
             # If order has secrets
             if order_resp.model.secret_ref:

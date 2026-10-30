@@ -12,7 +12,6 @@
 # implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-import time
 
 from testtools import testcase
 
@@ -67,14 +66,6 @@ class OrdersTestCase(base.TestCase):
     def tearDown(self):
         self.behaviors.delete_all_created_orders()
         super(OrdersTestCase, self).tearDown()
-
-    def wait_for_order(self, order_resp, order_ref):
-        # Make sure we have an active order
-        time_count = 1
-        while order_resp.model.status != "ACTIVE" and time_count <= 4:
-            time.sleep(1)
-            time_count += 1
-            order_resp = self.behaviors.get_order(order_ref)
 
     @testcase.attr('positive')
     def test_order_create(self):
@@ -154,8 +145,8 @@ class OrdersTestCase(base.TestCase):
         self.assertEqual(202, create_resp.status_code)
         self.assertIsNotNone(order_ref)
 
-        # get the secret ref
-        order_resp = self.behaviors.get_order(order_ref)
+        # wait for the order to be processed, then get the secret ref
+        order_resp = self.behaviors.wait_for_order(order_ref)
         secret_ref = order_resp.model.secret_ref
 
         # delete the order

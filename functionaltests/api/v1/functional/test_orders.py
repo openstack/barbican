@@ -14,7 +14,6 @@
 # limitations under the License.
 
 import sys
-import time
 
 from oslo_serialization import jsonutils as json
 import testtools
@@ -95,13 +94,10 @@ class OrdersTestCase(base.TestCase):
         self.secret_behaviors.delete_all_created_secrets()
         super(OrdersTestCase, self).tearDown()
 
-    def wait_for_order(self, order_resp, order_ref):
-        # Make sure we have an active order
-        time_count = 1
-        while order_resp.model.status != "ACTIVE" and time_count <= 4:
-            time.sleep(1)
-            time_count += 1
-            order_resp = self.behaviors.get_order(order_ref)
+    def wait_for_order(self, order_ref):
+        # Wait for the order to be processed, as orders are handled
+        # asynchronously and may still be PENDING when first read.
+        return self.behaviors.wait_for_order(order_ref)
 
     @testcase.attr('positive')
     def test_order_create_w_out_name(self):
@@ -152,7 +148,7 @@ class OrdersTestCase(base.TestCase):
 
         # PENDING orders may take a moment to be processed by the workers
         # when running tests with queue enabled
-        self.wait_for_order(order_resp, order_ref)
+        order_resp = self.wait_for_order(order_ref)
 
         # verify the new secret's name matches the name in the secret ref
         # in the newly created order.
@@ -178,7 +174,7 @@ class OrdersTestCase(base.TestCase):
 
         # PENDING orders may take a moment to be processed by the workers
         # when running tests with queue enabled
-        self.wait_for_order(order_resp, order_ref)
+        order_resp = self.wait_for_order(order_ref)
 
         secret_ref = order_resp.model.secret_ref
 
@@ -199,7 +195,7 @@ class OrdersTestCase(base.TestCase):
         self.assertEqual(200, order_resp.status_code)
         # PENDING orders may take a moment to be processed by the workers
         # when running tests with queue enabled
-        self.wait_for_order(order_resp, order_ref)
+        order_resp = self.wait_for_order(order_ref)
         secret_ref = order_resp.model.secret_ref
         secret_resp = self.secret_behaviors.get_secret(
             secret_ref, payload_content_type="application/octet-stream")
@@ -223,7 +219,7 @@ class OrdersTestCase(base.TestCase):
 
         # PENDING orders may take a moment to be processed by the workers
         # when running tests with queue enabled
-        self.wait_for_order(order_resp, order_ref)
+        order_resp = self.wait_for_order(order_ref)
 
         secret_ref = order_resp.model.secret_ref
 
@@ -598,6 +594,7 @@ class OrdersTestCase(base.TestCase):
 
         order_resp = self.behaviors.get_order(order_ref)
         self.assertEqual(200, order_resp.status_code)
+        order_resp = self.wait_for_order(order_ref)
 
         container_resp = self.container_behaviors.get_container(
             order_resp.model.container_ref)
