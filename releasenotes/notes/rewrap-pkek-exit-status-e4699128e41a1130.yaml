@@ -1,0 +1,11 @@
+---
+fixes:
+  - |
+    The ``barbican-manage simple_crypto rewrap_pkek`` and
+    ``barbican-manage hsm rewrap_pkek`` commands and the deprecated
+    ``pkcs11-kek-rewrap`` script now exit with status 1 when one or more
+    project KEKs cannot be rewrapped. The remaining project KEKs are still
+    rewrapped, and the number of failed KEKs is printed at the end.
+    Previously these commands printed the error and exited with status 0,
+    so deployment tooling could not tell that some project KEKs were still
+    wrapped with the old key.
