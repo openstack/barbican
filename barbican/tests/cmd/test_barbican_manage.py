@@ -312,3 +312,46 @@ class TestBarbicanManage(TestBarbicanManageBase):
         self._main_test_helper(
             ['barbican.cmd.barbican_manage', 'hsm', 'rewrap_pkek',
              '--dry-run'], mock_execute, True)
+
+    def _rewrap_pkek_exit_status(self, category):
+        self.useFixture(fixtures.MonkeyPatch(
+            'sys.argv',
+            ['barbican.cmd.barbican_manage', category, 'rewrap_pkek']))
+        return manager.main()
+
+    @mock.patch('barbican.cmd.barbican_manage.pkcs11_rewrap')
+    def test_hsm_rewrap_pkek_returns_zero(self, mock_rewrap):
+        mock_rewrapper = mock_rewrap.KekRewrap.return_value
+        mock_rewrapper.execute.return_value = 0
+
+        self.assertEqual(0, self._rewrap_pkek_exit_status('hsm'))
+        mock_rewrapper.execute.assert_called_once_with(False)
+        mock_rewrapper.pkcs11.return_session.assert_called_once_with(
+            mock_rewrapper.hsm_session)
+
+    @mock.patch('barbican.cmd.barbican_manage.pkcs11_rewrap')
+    def test_hsm_rewrap_pkek_returns_one_on_failures(self, mock_rewrap):
+        mock_rewrapper = mock_rewrap.KekRewrap.return_value
+        mock_rewrapper.execute.return_value = 2
+
+        self.assertEqual(1, self._rewrap_pkek_exit_status('hsm'))
+        mock_rewrapper.pkcs11.return_session.assert_called_once_with(
+            mock_rewrapper.hsm_session)
+
+    @mock.patch('barbican.cmd.barbican_manage.simple_crypto')
+    def test_simple_crypto_rewrap_pkek_returns_zero(self, mock_simple_crypto):
+        mock_execute = (
+            mock_simple_crypto.SimpleCryptoKEKRewrap.return_value.execute)
+        mock_execute.return_value = 0
+
+        self.assertEqual(0, self._rewrap_pkek_exit_status('simple_crypto'))
+        mock_execute.assert_called_once_with(False)
+
+    @mock.patch('barbican.cmd.barbican_manage.simple_crypto')
+    def test_simple_crypto_rewrap_pkek_returns_one_on_failures(
+            self, mock_simple_crypto):
+        mock_execute = (
+            mock_simple_crypto.SimpleCryptoKEKRewrap.return_value.execute)
+        mock_execute.return_value = 2
+
+        self.assertEqual(1, self._rewrap_pkek_exit_status('simple_crypto'))
