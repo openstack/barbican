@@ -65,6 +65,7 @@ class BaseKEKRewrap(metaclass=abc.ABCMeta):
         if self.dry_run:
             print('-- Running in dry-run mode --')
 
+        failures = 0
         projects = self.get_projects()
         for project in projects:
             keks = self.get_keks_for_project(project)
@@ -72,6 +73,11 @@ class BaseKEKRewrap(metaclass=abc.ABCMeta):
                 try:
                     self.rewrap_kek(project, kek)
                 except Exception:
+                    failures += 1
                     print('Error occurred! SQLAlchemy automatically rolled-'
                           'back the transaction')
                     traceback.print_exc()
+
+        if failures:
+            print('Failed to rewrap {} project KEK(s)'.format(failures))
+        return failures
