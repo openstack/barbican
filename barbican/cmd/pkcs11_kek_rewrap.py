@@ -14,6 +14,7 @@
 
 import argparse
 import base64
+import sys
 
 from oslo_serialization import jsonutils as json
 
@@ -135,9 +136,10 @@ def main():
           "Please use barbican-manage instead")
 
     rewrapper = KekRewrap(CONF)
-    rewrapper.execute(args.dry_run)
+    failures = rewrapper.execute(args.dry_run)
     rewrapper.pkcs11.return_session(rewrapper.hsm_session)
+    return 1 if failures else 0
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())  # pragma: no cover
