@@ -96,12 +96,15 @@ class SimpleCryptoKEKRewrap(kek_rewrap.BaseKEKRewrap):
             if isinstance(encrypted_pkek, str):
                 encrypted_pkek = encrypted_pkek.encode('utf-8')
 
-            if self.dry_run:
-                print("Would have rotated PKEK {}".format(kek.kek_label))
-                return
-
             encryptor = fernet.MultiFernet(
                 [fernet.Fernet(mkek) for mkek in self.master_keys]
             )
             rotated_pkek = encryptor.rotate(encrypted_pkek)
+
+            if self.dry_run:
+                # The rotation above validated the pKEK; exit here
+                # without saving the rotated plugin_meta.
+                print("Would have rotated PKEK {}".format(kek.kek_label))
+                return
+
             kek.plugin_meta = rotated_pkek
