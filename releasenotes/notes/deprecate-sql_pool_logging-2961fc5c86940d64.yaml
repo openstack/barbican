@@ -1,0 +1,6 @@
+---
+deprecations:
+  - |
+    The ``[DEFAULT] sql_pool_logging`` option has been deprecated. Use
+    the ``[DEFAULT] default_log_level`` option to enable debug logs from
+    the ``sqlalchemy.pool`` module.
