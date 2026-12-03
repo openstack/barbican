@@ -1,0 +1,4 @@
+---
+upgrade:
+  - |
+    The deprecated ``[DEFAULT] sql_pool_class`` option has been removed.

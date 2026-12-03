@@ -85,17 +85,6 @@ db_opts = [
     cfg.IntOpt('default_limit_paging', default=10,
                help=u._("Default page size for the 'limit' paging URL "
                         "parameter.")),
-    cfg.StrOpt('sql_pool_class', default="QueuePool",
-               deprecated_for_removal=True,
-               deprecated_reason='This option has been ineffective',
-               help=u._("Accepts a class imported from the sqlalchemy.pool "
-                        "module, and handles the details of building the "
-                        "pool for you. If commented out, SQLAlchemy will "
-                        "select based on the database dialect. Other options "
-                        "are QueuePool (for SQLAlchemy-managed connections) "
-                        "and NullPool (to disabled SQLAlchemy management of "
-                        "connections). See http://docs.sqlalchemy.org/en/"
-                        "latest/core/pooling.html for more details")),
     cfg.BoolOpt('sql_pool_logging', default=False,
                 help=u._("Show SQLAlchemy pool-related debugging output in "
                          "logs (sets DEBUG log level output) if specified.")),

@@ -238,8 +238,6 @@ class WhenTestingGetEnginePrivate(utils.BaseTestCase):
             self, mock_create_engine):
 
         repositories.CONF.set_override("db_auto_create", False)
-        repositories.CONF.set_override(
-            "sql_pool_class", "QueuePool")
         repositories.CONF.set_override("max_pool_size", 22, 'database')
         repositories.CONF.set_override("max_overflow", 11, 'database')
 
