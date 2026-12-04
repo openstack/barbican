@@ -239,7 +239,7 @@ def _auto_generate_tables(engine, tables):
         commands.stamp()
 
 
-def clean_paging_values(offset_arg=0, limit_arg=CONF.default_limit_paging):
+def clean_paging_values(offset_arg=0, limit_arg=None):
     """Cleans and safely limits raw paging offset/limit values."""
     offset_arg = offset_arg or 0
     limit_arg = limit_arg or CONF.default_limit_paging
