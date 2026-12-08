@@ -157,7 +157,7 @@ rules = [
         description='Remove a secret from a container.',
         operations=[
             {
-                'path': '/v1/containers/{container-id}/secrets/{secret-id}',
+                'path': '/v1/containers/{container-id}/secrets',
                 'method': 'DELETE'
             }
         ],
