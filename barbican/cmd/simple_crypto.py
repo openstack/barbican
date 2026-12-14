@@ -90,6 +90,11 @@ class SimpleCryptoKEKRewrap(kek_rewrap.BaseKEKRewrap):
     def rewrap_kek(self, project, kek):
         with self.db_session.begin():
             encrypted_pkek = kek.plugin_meta
+            # plugin_meta is a Text column and may come back as str;
+            # Fernet requires bytes (same conversion as
+            # SimpleCryptoPlugin._get_kek).
+            if isinstance(encrypted_pkek, str):
+                encrypted_pkek = encrypted_pkek.encode('utf-8')
 
             if self.dry_run:
                 print("Would have rotated PKEK {}".format(kek.kek_label))
