@@ -214,7 +214,7 @@ class QuotaEnforcementTestCase(base.TestCase):
                 test_model, user_name=admin_b)
             self.assertEqual(expected_return, resp.status_code)
             if resp.status_code == 202:
-                order_resp = self.order_behaviors.get_order(
+                order_resp = self.order_behaviors.wait_for_order(
                     order_ref, user_name=admin_b)
                 self.assertEqual(200, order_resp.status_code)
                 self.order_secrets.append(order_resp.model.secret_ref)

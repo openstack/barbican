@@ -494,6 +494,6 @@ class RSATestCase(base.TestCase):
         return order_ref
 
     def get_container_order(self, order_ref):
-        resp = self.order_behaviors.get_order(order_ref)
+        resp = self.order_behaviors.wait_for_order(order_ref)
         self.assertEqual(200, resp.status_code)
         return resp.model.container_ref
