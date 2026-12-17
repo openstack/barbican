@@ -871,7 +871,7 @@ class Container(BASE, SoftDeleteMixIn, ModelBase):
     name = sa.Column(sa.String(255))
     type = sa.Column(
         sa.Enum(
-            'generic', 'rsa', 'dsa', 'certificate',
+            'generic', 'rsa', 'dsa', 'certificate', 'ec', 'mldsa', 'mlkem',
             name='container_types'))
     project_id = sa.Column(
         sa.String(36),

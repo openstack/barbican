@@ -19,7 +19,7 @@ from barbican.objects import base
 from barbican.objects import container_secret as con_se
 from barbican.objects import fields
 
-TYPE_VALUE = ['generic', 'rsa', 'dsa', 'certificate']
+TYPE_VALUE = ['generic', 'rsa', 'dsa', 'certificate', 'ec', 'mldsa', 'mlkem']
 
 
 @object_base.VersionedObjectRegistry.register

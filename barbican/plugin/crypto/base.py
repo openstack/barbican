@@ -62,8 +62,8 @@ class PluginSupportTypes(object):
     SYMMETRIC_KEY_LENGTHS = [64, 128, 192, 256]
 
     ASYMMETRIC_KEY_GENERATION = "ASYMMETRIC_KEY_GENERATION"
-    ASYMMETRIC_ALGORITHMS = ['rsa', 'dsa', 'ec']
-    ASYMMETRIC_KEY_LENGTHS = [256, 384, 521, 1024, 2048, 4096]
+    ASYMMETRIC_ALGORITHMS = ['rsa', 'dsa', 'ec', 'mldsa', 'mlkem']
+    ASYMMETRIC_KEY_LENGTHS = [44, 65, 87, 256, 384, 521, 768, 1024, 2048, 4096]
 
 
 class KEKMetaDTO(object):

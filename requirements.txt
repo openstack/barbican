@@ -4,7 +4,7 @@
 
 alembic>=0.8.10 # MIT
 cffi>=1.7.0 # MIT
-cryptography>=2.1 # BSD/Apache-2.0
+cryptography>=48.0.0 # BSD/Apache-2.0
 jsonschema>=3.2.0 # MIT
 oslo.config>=6.4.0 # Apache-2.0
 oslo.context>=2.22.0 # Apache-2.0

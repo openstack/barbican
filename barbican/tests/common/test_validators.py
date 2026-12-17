@@ -1402,6 +1402,54 @@ class WhenTestingAsymmetricTypeOrderValidator(utils.BaseTestCase):
                           self.validator.validate,
                           self.asymmetric_order_req)
 
+    # --- ML-DSA validator tests ---
+
+    def test_should_pass_mldsa_with_param_set_44(self):
+        self.asymmetric_order_req['meta']['algorithm'] = 'mldsa'
+        self.asymmetric_order_req['meta']['bit_length'] = 44
+        result = self.validator.validate(self.asymmetric_order_req)
+        self.assertIsNone(result['meta']['expiration'])
+
+    def test_should_pass_mldsa_with_param_set_65(self):
+        self.asymmetric_order_req['meta']['algorithm'] = 'mldsa'
+        self.asymmetric_order_req['meta']['bit_length'] = 65
+        result = self.validator.validate(self.asymmetric_order_req)
+        self.assertIsNone(result['meta']['expiration'])
+
+    def test_should_pass_mldsa_with_param_set_87(self):
+        self.asymmetric_order_req['meta']['algorithm'] = 'mldsa'
+        self.asymmetric_order_req['meta']['bit_length'] = 87
+        result = self.validator.validate(self.asymmetric_order_req)
+        self.assertIsNone(result['meta']['expiration'])
+
+    def test_should_raise_mldsa_with_invalid_param_set(self):
+        self.asymmetric_order_req['meta']['algorithm'] = 'mldsa'
+        self.asymmetric_order_req['meta']['bit_length'] = 256
+        self.assertRaises(excep.UnsupportedField,
+                          self.validator.validate,
+                          self.asymmetric_order_req)
+
+    # --- ML-KEM validator tests ---
+
+    def test_should_pass_mlkem_with_param_set_768(self):
+        self.asymmetric_order_req['meta']['algorithm'] = 'mlkem'
+        self.asymmetric_order_req['meta']['bit_length'] = 768
+        result = self.validator.validate(self.asymmetric_order_req)
+        self.assertIsNone(result['meta']['expiration'])
+
+    def test_should_pass_mlkem_with_param_set_1024(self):
+        self.asymmetric_order_req['meta']['algorithm'] = 'mlkem'
+        self.asymmetric_order_req['meta']['bit_length'] = 1024
+        result = self.validator.validate(self.asymmetric_order_req)
+        self.assertIsNone(result['meta']['expiration'])
+
+    def test_should_raise_mlkem_with_invalid_param_set(self):
+        self.asymmetric_order_req['meta']['algorithm'] = 'mlkem'
+        self.asymmetric_order_req['meta']['bit_length'] = 256
+        self.assertRaises(excep.UnsupportedField,
+                          self.validator.validate,
+                          self.asymmetric_order_req)
+
 
 @utils.parameterized_test_case
 class WhenTestingAclValidator(utils.BaseTestCase):

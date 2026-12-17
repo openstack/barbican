@@ -146,6 +146,14 @@ Parameters
 |                            |         |                                              |            |
 +----------------------------+---------+----------------------------------------------+------------+
 
+.. note::
+
+   For asymmetric key orders, the ``meta`` dictionary supports the
+   ``algorithm`` values ``rsa``, ``dsa``, ``ec``, ``mldsa``, and ``mlkem``.
+   The ``bit_length`` parameter selects the algorithm-specific parameter
+   set: RSA and DSA use 1024, 2048, or 4096; EC uses 256, 384, or 521;
+   ML-DSA uses 44, 65, or 87; and ML-KEM uses 768 or 1024.
+
 .. _post_orders_request:
 
 Request:
