@@ -10,15 +10,9 @@ Barbican Specific Commandments
 ------------------------------
 
 - [B310] Check for improper use of logging format arguments.
-- [B311] Use assertIsNone(...) instead of assertEqual(None, ...).
-- [B312] Use assertTrue(...) rather than assertEqual(True, ...).
-- [B317] `oslo_` should be used instead of `oslo`.
 - [B318] Must use a dict comprehension instead of a dict constructor
   with a sequence of key-value pairs.
-- [B319] Ensure to not use xrange().
 - [B320] Do not use LOG.warn as it's deprecated.
-- [B321] Use assertIsNotNone(...) rather than assertNotEqual(None, ...) or
-  assertIsNot(None, ...).
 
 Creating Unit Tests
 -------------------
