@@ -83,17 +83,15 @@ kmip_opts = [
                 ),
     cfg.StrOpt('public_key_format',
                default='x509',
-               choices=['pkcs1', 'x509'],
-               help=u._('Format used to store Public Key Objects. Available '
-                        'choices are "pkcs1" for PKCS#1 and "x509" for X.509 '
-                        'certficiates.'),
+               choices=[('pkcs1', 'PKCS#1'),
+                        ('x509', 'X509')],
+               help=u._('Format used to store Public Key Objects.'),
                ),
     cfg.StrOpt('private_key_format',
                default='pkcs8',
-               choices=['pkcs8', 'pkcs1'],
-               help=u._('Format used to store Private Key Objects. Available '
-                        'choices are "pkcs8" for PKCS#8 and "pkcs1" for '
-                        'PKCS#1.'),
+               choices=[('pkcs8', 'PKCS#8'),
+                        ('pkcs1', 'PKCS#1')],
+               help=u._('Format used to store Private Key Objects.'),
                ),
     cfg.StrOpt('plugin_name',
                help=u._('User friendly plugin name'),
