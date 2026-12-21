@@ -1,0 +1,7 @@
+---
+fixes:
+  - |
+    The ``barbican-keystone-listener``, ``barbican-retry`` and
+    ``barbican-worker`` commands no longer fail with ``TypeError`` when
+    they are run with the ``--version`` option. They now print the
+    installed Barbican version and exit.

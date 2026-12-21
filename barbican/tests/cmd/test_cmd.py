@@ -12,14 +12,19 @@
 # implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+import io
 import sys
 from unittest import mock
 
+from oslo_config import cfg
+
+from barbican.cmd import keystone_listener
 from barbican.cmd import retry_scheduler
 from barbican.cmd import worker
 from barbican.tests import database_utils
 from barbican.tests.queue import test_keystone_listener
 from barbican.tests import utils
+from barbican import version
 
 
 class WhenInvokingRetryServiceCommand(utils.BaseTestCase):
@@ -83,3 +88,28 @@ class WhenInvokingWorkerCommand(test_keystone_listener.UtilMixin,
         # check keyword argument for number of worker matches
         workers_kwarg = {'restart_method': 'mutate', 'workers': 3}
         self.assertEqual(workers_kwarg, mock_service_launch.call_args[1])
+
+
+class WhenInvokingCommandWithVersionOption(utils.BaseTestCase):
+    """Test the --version option of the service commands."""
+
+    def _assert_prints_version(self, command):
+        with mock.patch.object(sys, 'argv',
+                               ['barbican-command', '--version']), \
+                mock.patch('barbican.common.config.CONF', cfg.ConfigOpts()), \
+                mock.patch('barbican.common.config.'
+                           'setup_remote_pydev_debug'), \
+                mock.patch('sys.stdout', new_callable=io.StringIO) as out:
+            exc = self.assertRaises(SystemExit, command.main)
+
+        self.assertEqual(0, exc.code)
+        self.assertEqual(version.__version__, out.getvalue().strip())
+
+    def test_keystone_listener_prints_version(self):
+        self._assert_prints_version(keystone_listener)
+
+    def test_retry_scheduler_prints_version(self):
+        self._assert_prints_version(retry_scheduler)
+
+    def test_worker_prints_version(self):
+        self._assert_prints_version(worker)

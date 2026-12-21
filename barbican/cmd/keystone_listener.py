@@ -36,7 +36,7 @@ def main():
 
         CONF = config.CONF
         CONF(sys.argv[1:], project='barbican',
-             version=version.version_info.version_string)
+             version=version.__version__)
 
         # Import and configure logging.
         log.setup(CONF, 'barbican')
