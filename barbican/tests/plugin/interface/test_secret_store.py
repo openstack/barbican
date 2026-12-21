@@ -15,6 +15,8 @@
 
 from unittest import mock
 
+from kmip.core import enums
+
 from barbican.common import utils as common_utils
 from barbican.plugin.crypto import base
 from barbican.plugin.crypto import manager as cm
@@ -292,11 +294,13 @@ class TestSecretStorePluginManagerMultipleBackend(
 
             # check pkcs11 and kmip plugin instantiation call is invoked
             m_pkcs11.assert_called_once_with(None)
-            m_kmip.assert_called_once_with(hostname='localhost', port=5696,
-                                           cert=None, key=None, ca=None,
-                                           ssl_version='PROTOCOL_TLSv1_2',
-                                           username='sample_username',
-                                           password='sample_password')
+            m_kmip.assert_called_once_with(
+                hostname='localhost', port=5696,
+                cert=None, key=None, ca=None,
+                ssl_version='PROTOCOL_TLSv1_2',
+                username='sample_username',
+                password='sample_password',
+                kmip_version=enums.KMIPVersion.KMIP_1_2)
             # check store crypto adapter is matched as its defined first.
             keySpec = ss.KeySpec(ss.KeyAlgorithm.AES, 128)
             plugin_found = manager.get_plugin_store(keySpec)
@@ -329,11 +333,13 @@ class TestSecretStorePluginManagerMultipleBackend(
 
             # check pkcs11 and kmip plugin instantiation call is invoked
             m_pkcs11.assert_called_once_with(None)
-            m_kmip.assert_called_once_with(hostname='localhost', port=5696,
-                                           cert=None, key=None, ca=None,
-                                           ssl_version='PROTOCOL_TLSv1_2',
-                                           username='sample_username',
-                                           password='sample_password')
+            m_kmip.assert_called_once_with(
+                hostname='localhost', port=5696,
+                cert=None, key=None, ca=None,
+                ssl_version='PROTOCOL_TLSv1_2',
+                username='sample_username',
+                password='sample_password',
+                kmip_version=enums.KMIPVersion.KMIP_1_2)
             # check kmip store is matched as its global default store.
             keySpec = ss.KeySpec(ss.KeyAlgorithm.AES, 128)
             plugin_found = manager.get_plugin_store(keySpec)

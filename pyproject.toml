@@ -63,7 +63,7 @@ dogtag = [
     "dogtag-pki>=10.3.5.1", # LGPLv3+
 ]
 kmip = [
-    "pykmip>=0.7.0", # Apache-2.0
+    "pykmip>=0.11.0", # Apache-2.0
 ]
 
 [project.scripts]

@@ -101,6 +101,7 @@ class WhenTestingKMIPSecretStore(utils.BaseTestCase):
         latest_protocol = protocol_dict.get(max(protocol_dict.keys()))
         if not latest_protocol.startswith('PROTOCOL_'):
             latest_protocol = 'PROTOCOL_' + latest_protocol
+        self.latest_protocol = latest_protocol
         CONF.kmip_plugin.ssl_version = latest_protocol
 
         self.secret_store = kss.KMIPSecretStore(CONF)
@@ -168,6 +169,37 @@ class WhenTestingKMIPSecretStore(utils.BaseTestCase):
         CONF.kmip_plugin.ssl_version = ssl_version
         kss.KMIPSecretStore(CONF)
         self.assertEqual(ssl_version, CONF.kmip_plugin.ssl_version)
+
+    def test_kmip_version_default(self):
+        self.assertEqual(
+            enums.KMIPVersion.KMIP_1_2,
+            self.secret_store.client.kmip_version)
+
+    @utils.parameterized_dataset({
+        '1_0': ['1.0', enums.KMIPVersion.KMIP_1_0],
+        '1_1': ['1.1', enums.KMIPVersion.KMIP_1_1],
+        '1_2': ['1.2', enums.KMIPVersion.KMIP_1_2],
+        '1_3': ['1.3', enums.KMIPVersion.KMIP_1_3],
+        '1_4': ['1.4', enums.KMIPVersion.KMIP_1_4],
+        '2_0': ['2.0', enums.KMIPVersion.KMIP_2_0],
+    })
+    def test_kmip_version_config_option(self, version, expected_enum):
+        CONF = kss.CONF
+        CONF.set_override('ssl_version', self.latest_protocol,
+                          group='kmip_plugin')
+        self.addCleanup(CONF.clear_override, 'ssl_version',
+                        group='kmip_plugin')
+        CONF.set_override('kmip_version', version, group='kmip_plugin')
+        self.addCleanup(CONF.clear_override, 'kmip_version',
+                        group='kmip_plugin')
+        store = kss.KMIPSecretStore(CONF)
+        self.assertEqual(expected_enum, store.client.kmip_version)
+
+    def test_kmip_version_invalid_config_option(self):
+        CONF = kss.CONF
+        self.assertRaises(
+            ValueError,
+            CONF.set_override, 'kmip_version', '9.9', group='kmip_plugin')
 
     # --------------- TEST GENERATE_SUPPORTS ---------------------------------
 

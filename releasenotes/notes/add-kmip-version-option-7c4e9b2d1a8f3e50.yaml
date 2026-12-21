@@ -1,0 +1,12 @@
+---
+features:
+  - |
+    Added the ``[kmip_plugin] kmip_version`` configuration option to select
+    the KMIP protocol version (``1.0``, ``1.1``, ``1.2``, ``1.3``, ``1.4``,
+    or ``2.0``) used by the KMIP secret store backend. Defaults to ``1.2``
+    to preserve existing behavior.
+upgrade:
+  - |
+    The KMIP secret store plugin now requires ``pykmip>=0.11.0`` for
+    configuring the KMIP protocol version up to KMIP 2.0 and for Python
+    3.12+ compatibility.

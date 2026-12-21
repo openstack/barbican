@@ -45,6 +45,15 @@ CONF = config.new_config()
 
 _PKCS_1 = 'pkcs1'
 
+_KMIP_VERSIONS = {
+    '1.0': enums.KMIPVersion.KMIP_1_0,
+    '1.1': enums.KMIPVersion.KMIP_1_1,
+    '1.2': enums.KMIPVersion.KMIP_1_2,
+    '1.3': enums.KMIPVersion.KMIP_1_3,
+    '1.4': enums.KMIPVersion.KMIP_1_4,
+    '2.0': enums.KMIPVersion.KMIP_2_0,
+}
+
 kmip_opt_group = cfg.OptGroup(name='kmip_plugin', title='KMIP Plugin')
 kmip_opts = [
     cfg.StrOpt('username',
@@ -65,6 +74,19 @@ kmip_opts = [
     cfg.StrOpt('ssl_version',
                default='PROTOCOL_TLSv1_2',
                help=u._('SSL version, maps to the module ssl\'s constants'),
+               ),
+    cfg.StrOpt('kmip_version',
+               default='1.2',
+               choices=[
+                   ('1.0', 'KMIP 1.0'),
+                   ('1.1', 'KMIP 1.1'),
+                   ('1.2', 'KMIP 1.2'),
+                   ('1.3', 'KMIP 1.3'),
+                   ('1.4', 'KMIP 1.4'),
+                   ('2.0', 'KMIP 2.0'),
+               ],
+               help=u._('KMIP protocol version to use when communicating '
+                        'with the KMIP server.'),
                ),
     cfg.StrOpt('ca_certs',
                help=u._('File path to concatenated "certification authority" '
@@ -276,7 +298,8 @@ class KMIPSecretStore(ss.SecretStoreBase):
             ca=config.ca_certs,
             ssl_version=config.ssl_version,
             username=config.username,
-            password=config.password)
+            password=config.password,
+            kmip_version=_KMIP_VERSIONS[config.kmip_version])
         # PyKMIP's ProxyKmipClient is not thread-safe: its open()/close()
         # cycle toggles a shared connection-open flag, so two worker
         # threads entering `with self.client:` concurrently make one of
