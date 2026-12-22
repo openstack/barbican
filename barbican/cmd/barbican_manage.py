@@ -313,8 +313,9 @@ class HSMCommands(object):
           help='Displays changes that will be made (Non-destructive)')
     def rewrap_pkek(self, conf, dryrun=None):
         rewrapper = pkcs11_rewrap.KekRewrap(pkcs11_rewrap.CONF)
-        rewrapper.execute(dryrun)
+        failures = rewrapper.execute(dryrun)
         rewrapper.pkcs11.return_session(rewrapper.hsm_session)
+        return 1 if failures else 0
 
     def _create_pkcs11_session(self, conf, passphrase, libpath, slotid,
                                hmacwrap):
@@ -362,7 +363,7 @@ class SimpleCryptoCommands:
         rewrapper = simple_crypto.SimpleCryptoKEKRewrap(
             simple_crypto.CONF
         )
-        rewrapper.execute(dryrun)
+        return 1 if rewrapper.execute(dryrun) else 0
 
     new_pkek_description = ("Create a new Project-specific Key-Encryption-Key "
                             "(pKEK) for the given project-id.")
@@ -489,4 +490,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())  # pragma: no cover
